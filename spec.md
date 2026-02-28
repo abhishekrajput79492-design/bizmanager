@@ -1,39 +1,39 @@
-# BizManager - Business Management App
+# Atal Seva Kendra
 
 ## Current State
-New project. No existing code.
+The workspace contains a previous BizManager project. It will be replaced with a new Atal Seva Kendra (ASK) citizen services portal app.
 
 ## Requested Changes (Diff)
 
 ### Add
-- Dashboard with key business metrics (revenue, customers, tasks, invoices)
-- Customer/Client management (add, view, edit, delete contacts)
-- Invoice management (create, list, mark as paid/unpaid)
-- Task/To-do management for team productivity
-- Product/Service catalog (add, view, edit, delete items)
-- Simple data persistence via Motoko backend
+- **Service Registry**: List of government services offered at the kendra (e.g., Aadhaar, PAN card, certificates, utility bill payments, pension, etc.)
+- **Citizen Service Requests**: Citizens can submit service requests with name, contact, service type, documents description, and status tracking
+- **Operator Dashboard**: Operators can view all pending/in-progress/completed service requests, update request status, and add remarks
+- **Appointments**: Citizens can book appointments for specific services with date and time slot selection
+- **Notice Board**: Admin can post public notices and announcements visible to citizens
+- **Statistics Overview**: Dashboard showing total requests, pending, in-progress, completed counts
 
 ### Modify
-N/A
+- None (new project replacing existing)
 
 ### Remove
-N/A
+- All previous BizManager code
 
 ## Implementation Plan
+1. Backend:
+   - `Service` type: id, name, description, category, fee, documents required
+   - `ServiceRequest` type: id, citizenName, contactNumber, serviceId, serviceName, description, status (Pending/InProgress/Completed/Rejected), createdAt, remarks
+   - `Appointment` type: id, citizenName, contactNumber, serviceId, date, timeSlot, status, createdAt
+   - `Notice` type: id, title, content, postedAt, isActive
+   - CRUD operations for all types
+   - Status update functions for requests and appointments
+   - Stats query (counts by status)
+   - Pre-seeded list of common ASK services
 
-### Backend (Motoko)
-- `Customer` record: id, name, email, phone, company, createdAt
-- `Invoice` record: id, customerId, title, amount, status (paid/unpaid), dueDate, createdAt
-- `Task` record: id, title, description, status (todo/in-progress/done), priority, dueDate, createdAt
-- `Product` record: id, name, description, price, category, createdAt
-- CRUD operations for each entity
-- Dashboard stats query: total revenue (paid invoices), customer count, open tasks, pending invoices
-
-### Frontend
-- Sidebar navigation with sections: Dashboard, Customers, Invoices, Tasks, Products
-- Dashboard page: metric cards (revenue, customers, tasks, invoices) + recent activity
-- Customers page: searchable list + add/edit/delete modal
-- Invoices page: list with status badges + create/edit modal + mark paid
-- Tasks page: kanban-style or list view with status columns + add/edit
-- Products page: catalog grid/list + add/edit/delete modal
-- Sample data pre-populated on first load
+2. Frontend:
+   - Home page with service grid and notice board
+   - Submit Service Request form
+   - Book Appointment form
+   - Operator/Admin dashboard with tabbed view (Requests, Appointments, Notices, Services)
+   - Status badge coloring (Pending=yellow, InProgress=blue, Completed=green, Rejected=red)
+   - Stats cards on dashboard

@@ -1,379 +1,278 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
-  Customer,
-  DashboardStats,
-  Invoice,
-  Product,
-  Task,
+  Appointment,
+  Notice,
+  Service,
+  ServiceRequest,
+  Stats,
+  UserRole,
 } from "../backend.d.ts";
 import { useActor } from "./useActor";
 
-export type { Customer, Invoice, Task, Product, DashboardStats };
+export type { Service, ServiceRequest, Appointment, Notice, Stats, UserRole };
 
-function getActor() {
-  // Used in mutations where we need the actor synchronously from cache
-  return null; // placeholder - actual actor retrieved via useActor
-}
-void getActor;
+// ─── Services ────────────────────────────────────────────────────────────────
 
-// ─── Dashboard ───────────────────────────────────────────────────────────────
-
-export function useDashboardStats() {
+export function useServices() {
   const { actor, isFetching } = useActor();
-  return useQuery<DashboardStats>({
-    queryKey: ["dashboardStats"],
-    queryFn: async () => {
-      if (!actor) throw new Error("No actor");
-      return actor.getDashboardStats();
-    },
-    enabled: !!actor && !isFetching,
-  });
-}
-
-// ─── Customers ───────────────────────────────────────────────────────────────
-
-export function useCustomers() {
-  const { actor, isFetching } = useActor();
-  return useQuery<Customer[]>({
-    queryKey: ["customers"],
+  return useQuery<Service[]>({
+    queryKey: ["services"],
     queryFn: async () => {
       if (!actor) return [];
-      return actor.listCustomers();
+      return actor.getServices();
     },
     enabled: !!actor && !isFetching,
   });
 }
 
-export function useCreateCustomer() {
+export function useAddService() {
   const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (args: {
       name: string;
-      email: string;
-      phone: string;
-      company: string;
+      description: string;
+      category: string;
+      fee: bigint;
+      documents: string[];
     }) => {
       if (!actor) throw new Error("No actor");
-      return actor.createCustomer(
+      return actor.addService(
         args.name,
-        args.email,
-        args.phone,
-        args.company,
+        args.description,
+        args.category,
+        args.fee,
+        args.documents,
       );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["customers"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
+      qc.invalidateQueries({ queryKey: ["services"] });
     },
   });
 }
 
-export function useUpdateCustomer() {
+export function useUpdateService() {
   const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (args: {
       id: bigint;
       name: string;
-      email: string;
-      phone: string;
-      company: string;
+      description: string;
+      category: string;
+      fee: bigint;
+      documents: string[];
+      isActive: boolean;
     }) => {
       if (!actor) throw new Error("No actor");
-      return actor.updateCustomer(
+      return actor.updateService(
         args.id,
         args.name,
-        args.email,
-        args.phone,
-        args.company,
+        args.description,
+        args.category,
+        args.fee,
+        args.documents,
+        args.isActive,
       );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["customers"] });
+      qc.invalidateQueries({ queryKey: ["services"] });
     },
   });
 }
 
-export function useDeleteCustomer() {
+// ─── Service Requests ────────────────────────────────────────────────────────
+
+export function useSubmitServiceRequest() {
   const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: bigint) => {
+    mutationFn: (args: {
+      citizenName: string;
+      contactNumber: string;
+      serviceId: bigint;
+      description: string;
+    }) => {
       if (!actor) throw new Error("No actor");
-      return actor.deleteCustomer(id);
+      return actor.submitServiceRequest(
+        args.citizenName,
+        args.contactNumber,
+        args.serviceId,
+        args.description,
+      );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["customers"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
+      qc.invalidateQueries({ queryKey: ["serviceRequests"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
     },
   });
 }
 
-// ─── Invoices ────────────────────────────────────────────────────────────────
-
-export function useInvoices() {
+export function useAllServiceRequests() {
   const { actor, isFetching } = useActor();
-  return useQuery<Invoice[]>({
-    queryKey: ["invoices"],
+  return useQuery<ServiceRequest[]>({
+    queryKey: ["serviceRequests"],
     queryFn: async () => {
       if (!actor) return [];
-      return actor.listInvoices();
+      return actor.getAllServiceRequests();
     },
     enabled: !!actor && !isFetching,
   });
 }
 
-export function useCreateInvoice() {
+export function useUpdateServiceRequestStatus() {
   const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (args: {
-      title: string;
-      customerId: bigint;
-      amount: number;
-      dueDate: string;
-    }) => {
+    mutationFn: (args: { id: bigint; status: string; remarks: string }) => {
       if (!actor) throw new Error("No actor");
-      return actor.createInvoice(
-        args.title,
-        args.customerId,
-        args.amount,
-        args.dueDate,
-      );
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["invoices"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
-    },
-  });
-}
-
-export function useUpdateInvoice() {
-  const { actor } = useActor();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (args: {
-      id: bigint;
-      title: string;
-      customerId: bigint;
-      amount: number;
-      dueDate: string;
-    }) => {
-      if (!actor) throw new Error("No actor");
-      return actor.updateInvoice(
+      return actor.updateServiceRequestStatus(
         args.id,
-        args.title,
-        args.customerId,
-        args.amount,
-        args.dueDate,
+        args.status,
+        args.remarks,
       );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["invoices"] });
+      qc.invalidateQueries({ queryKey: ["serviceRequests"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
     },
   });
 }
 
-export function useMarkInvoicePaid() {
+// ─── Appointments ─────────────────────────────────────────────────────────────
+
+export function useBookAppointment() {
   const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: bigint) => {
+    mutationFn: (args: {
+      citizenName: string;
+      contactNumber: string;
+      serviceId: bigint;
+      date: string;
+      timeSlot: string;
+    }) => {
       if (!actor) throw new Error("No actor");
-      return actor.markInvoicePaid(id);
+      return actor.bookAppointment(
+        args.citizenName,
+        args.contactNumber,
+        args.serviceId,
+        args.date,
+        args.timeSlot,
+      );
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["invoices"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
+      qc.invalidateQueries({ queryKey: ["appointments"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
     },
   });
 }
 
-export function useDeleteInvoice() {
-  const { actor } = useActor();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: bigint) => {
-      if (!actor) throw new Error("No actor");
-      return actor.deleteInvoice(id);
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["invoices"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
-    },
-  });
-}
-
-// ─── Tasks ───────────────────────────────────────────────────────────────────
-
-export function useTasks() {
+export function useAllAppointments() {
   const { actor, isFetching } = useActor();
-  return useQuery<Task[]>({
-    queryKey: ["tasks"],
+  return useQuery<Appointment[]>({
+    queryKey: ["appointments"],
     queryFn: async () => {
       if (!actor) return [];
-      return actor.listTasks();
+      return actor.getAllAppointments();
     },
     enabled: !!actor && !isFetching,
   });
 }
 
-export function useCreateTask() {
-  const { actor } = useActor();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (args: {
-      title: string;
-      description: string;
-      priority: string;
-      dueDate: string;
-    }) => {
-      if (!actor) throw new Error("No actor");
-      return actor.createTask(
-        args.title,
-        args.description,
-        args.priority,
-        args.dueDate,
-      );
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["tasks"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
-    },
-  });
-}
-
-export function useUpdateTask() {
-  const { actor } = useActor();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (args: {
-      id: bigint;
-      title: string;
-      description: string;
-      priority: string;
-      dueDate: string;
-    }) => {
-      if (!actor) throw new Error("No actor");
-      return actor.updateTask(
-        args.id,
-        args.title,
-        args.description,
-        args.priority,
-        args.dueDate,
-      );
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["tasks"] });
-    },
-  });
-}
-
-export function useUpdateTaskStatus() {
+export function useUpdateAppointmentStatus() {
   const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (args: { id: bigint; status: string }) => {
       if (!actor) throw new Error("No actor");
-      return actor.updateTaskStatus(args.id, args.status);
+      return actor.updateAppointmentStatus(args.id, args.status);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["tasks"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
+      qc.invalidateQueries({ queryKey: ["appointments"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
     },
   });
 }
 
-export function useDeleteTask() {
+// ─── Notices ─────────────────────────────────────────────────────────────────
+
+export function useAddNotice() {
   const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: bigint) => {
+    mutationFn: (args: { title: string; content: string }) => {
       if (!actor) throw new Error("No actor");
-      return actor.deleteTask(id);
+      return actor.addNotice(args.title, args.content);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["tasks"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
+      qc.invalidateQueries({ queryKey: ["notices"] });
     },
   });
 }
 
-// ─── Products ─────────────────────────────────────────────────────────────────
-
-export function useProducts() {
+export function useAllNotices() {
   const { actor, isFetching } = useActor();
-  return useQuery<Product[]>({
-    queryKey: ["products"],
+  return useQuery<Notice[]>({
+    queryKey: ["notices"],
     queryFn: async () => {
       if (!actor) return [];
-      return actor.listProducts();
+      return actor.getAllNotices();
     },
     enabled: !!actor && !isFetching,
   });
 }
 
-export function useCreateProduct() {
+export function useToggleNotice() {
   const { actor } = useActor();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (args: {
-      name: string;
-      description: string;
-      price: number;
-      category: string;
-    }) => {
+    mutationFn: (args: { id: bigint; isActive: boolean }) => {
       if (!actor) throw new Error("No actor");
-      return actor.createProduct(
-        args.name,
-        args.description,
-        args.price,
-        args.category,
-      );
+      return actor.toggleNotice(args.id, args.isActive);
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["notices"] });
     },
   });
 }
 
-export function useUpdateProduct() {
-  const { actor } = useActor();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (args: {
-      id: bigint;
-      name: string;
-      description: string;
-      price: number;
-      category: string;
-    }) => {
+// ─── Stats ────────────────────────────────────────────────────────────────────
+
+export function useStats() {
+  const { actor, isFetching } = useActor();
+  return useQuery<Stats>({
+    queryKey: ["stats"],
+    queryFn: async () => {
       if (!actor) throw new Error("No actor");
-      return actor.updateProduct(
-        args.id,
-        args.name,
-        args.description,
-        args.price,
-        args.category,
-      );
+      return actor.getStats();
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["products"] });
-    },
+    enabled: !!actor && !isFetching,
   });
 }
 
-export function useDeleteProduct() {
-  const { actor } = useActor();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: bigint) => {
+// ─── Auth / Role ──────────────────────────────────────────────────────────────
+
+export function useIsAdmin() {
+  const { actor, isFetching } = useActor();
+  return useQuery<boolean>({
+    queryKey: ["isAdmin"],
+    queryFn: async () => {
+      if (!actor) return false;
+      return actor.isCallerAdmin();
+    },
+    enabled: !!actor && !isFetching,
+  });
+}
+
+export function useCallerRole() {
+  const { actor, isFetching } = useActor();
+  return useQuery<UserRole>({
+    queryKey: ["callerRole"],
+    queryFn: async () => {
       if (!actor) throw new Error("No actor");
-      return actor.deleteProduct(id);
+      return actor.getCallerUserRole();
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["products"] });
-    },
+    enabled: !!actor && !isFetching,
   });
 }

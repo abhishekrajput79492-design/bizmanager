@@ -7,45 +7,52 @@ export interface None {
     __kind__: "None";
 }
 export type Option<T> = Some<T> | None;
-export interface Product {
+export interface ServiceRequest {
     id: bigint;
-    name: string;
+    status: string;
+    serviceName: string;
     createdAt: bigint;
     description: string;
+    citizenName: string;
+    contactNumber: string;
+    serviceId: bigint;
+    remarks: string;
+}
+export interface Stats {
+    completedRequests: bigint;
+    rejectedRequests: bigint;
+    cancelledAppointments: bigint;
+    pendingRequests: bigint;
+    completedAppointments: bigint;
+    inProgressRequests: bigint;
+    scheduledAppointments: bigint;
+}
+export interface Service {
+    id: bigint;
+    fee: bigint;
+    name: string;
+    description: string;
+    isActive: boolean;
+    documentsRequired: Array<string>;
     category: string;
-    price: number;
 }
-export interface Task {
+export interface Notice {
+    id: bigint;
+    title: string;
+    postedAt: bigint;
+    content: string;
+    isActive: boolean;
+}
+export interface Appointment {
     id: bigint;
     status: string;
-    title: string;
+    serviceName: string;
+    date: string;
     createdAt: bigint;
-    dueDate: string;
-    description: string;
-    priority: string;
-}
-export interface Invoice {
-    id: bigint;
-    status: string;
-    title: string;
-    createdAt: bigint;
-    dueDate: string;
-    customerId: bigint;
-    amount: number;
-}
-export interface Customer {
-    id: bigint;
-    name: string;
-    createdAt: bigint;
-    email: string;
-    company: string;
-    phone: string;
-}
-export interface DashboardStats {
-    openTasks: bigint;
-    pendingInvoices: bigint;
-    totalRevenue: number;
-    totalCustomers: bigint;
+    citizenName: string;
+    contactNumber: string;
+    serviceId: bigint;
+    timeSlot: string;
 }
 export interface UserProfile {
     name: string;
@@ -56,33 +63,23 @@ export enum UserRole {
     guest = "guest"
 }
 export interface backendInterface {
+    addNotice(title: string, content: string): Promise<void>;
+    addService(name: string, description: string, category: string, fee: bigint, documents: Array<string>): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
-    createCustomer(name: string, email: string, phone: string, company: string): Promise<Customer>;
-    createInvoice(title: string, customerId: bigint, amount: number, dueDate: string): Promise<Invoice>;
-    createProduct(name: string, description: string, price: number, category: string): Promise<Product>;
-    createTask(title: string, description: string, priority: string, dueDate: string): Promise<Task>;
-    deleteCustomer(id: bigint): Promise<void>;
-    deleteInvoice(id: bigint): Promise<void>;
-    deleteProduct(id: bigint): Promise<void>;
-    deleteTask(id: bigint): Promise<void>;
+    bookAppointment(citizenName: string, contactNumber: string, serviceId: bigint, date: string, timeSlot: string): Promise<void>;
+    getAllAppointments(): Promise<Array<Appointment>>;
+    getAllNotices(): Promise<Array<Notice>>;
+    getAllServiceRequests(): Promise<Array<ServiceRequest>>;
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
-    getCustomer(id: bigint): Promise<Customer>;
-    getDashboardStats(): Promise<DashboardStats>;
-    getInvoice(id: bigint): Promise<Invoice>;
-    getProduct(id: bigint): Promise<Product>;
-    getTask(id: bigint): Promise<Task>;
+    getServices(): Promise<Array<Service>>;
+    getStats(): Promise<Stats>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
-    listCustomers(): Promise<Array<Customer>>;
-    listInvoices(): Promise<Array<Invoice>>;
-    listProducts(): Promise<Array<Product>>;
-    listTasks(): Promise<Array<Task>>;
-    markInvoicePaid(id: bigint): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
-    updateCustomer(id: bigint, name: string, email: string, phone: string, company: string): Promise<void>;
-    updateInvoice(id: bigint, title: string, customerId: bigint, amount: number, dueDate: string): Promise<void>;
-    updateProduct(id: bigint, name: string, description: string, price: number, category: string): Promise<void>;
-    updateTask(id: bigint, title: string, description: string, priority: string, dueDate: string): Promise<void>;
-    updateTaskStatus(id: bigint, status: string): Promise<void>;
+    submitServiceRequest(citizenName: string, contactNumber: string, serviceId: bigint, description: string): Promise<void>;
+    toggleNotice(id: bigint, isActive: boolean): Promise<void>;
+    updateAppointmentStatus(id: bigint, status: string): Promise<void>;
+    updateService(id: bigint, name: string, description: string, category: string, fee: bigint, documents: Array<string>, isActive: boolean): Promise<void>;
+    updateServiceRequestStatus(id: bigint, status: string, remarks: string): Promise<void>;
 }

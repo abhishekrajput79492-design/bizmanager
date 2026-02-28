@@ -3,8 +3,15 @@
 @tailwind utilities;
 
 @font-face {
-  font-family: "Cabinet Grotesk";
-  src: url("/assets/fonts/CabinetGrotesk-Variable.woff2") format("woff2");
+  font-family: "Plus Jakarta Sans";
+  src: url("/assets/fonts/PlusJakartaSans-Variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Fraunces";
+  src: url("/assets/fonts/Fraunces-Variable.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -16,74 +23,72 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Sora";
-  src: url("/assets/fonts/Sora-Variable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 @layer base {
   :root {
     --radius: 0.5rem;
 
-    /* Core - Dark mode by design */
-    --background: 0.13 0.008 250;
-    --foreground: 0.93 0.01 250;
-    --card: 0.17 0.01 250;
-    --card-foreground: 0.93 0.01 250;
-    --popover: 0.19 0.012 250;
-    --popover-foreground: 0.93 0.01 250;
+    /* Light mode — Government portal: clean white, saffron, deep navy */
+    --background: 0.98 0.003 85;
+    --foreground: 0.18 0.02 260;
+    --card: 1 0 0;
+    --card-foreground: 0.18 0.02 260;
+    --popover: 1 0 0;
+    --popover-foreground: 0.18 0.02 260;
 
-    /* Primary - Electric teal */
-    --primary: 0.78 0.15 195;
-    --primary-foreground: 0.13 0.008 250;
+    /* Primary - Deep Navy Blue (India flag blue) */
+    --primary: 0.28 0.12 255;
+    --primary-foreground: 0.98 0.003 85;
 
-    /* Secondary */
-    --secondary: 0.22 0.015 250;
-    --secondary-foreground: 0.85 0.01 250;
+    /* Secondary - Saffron Orange */
+    --secondary: 0.72 0.18 48;
+    --secondary-foreground: 1 0 0;
 
     /* Muted */
-    --muted: 0.2 0.012 250;
-    --muted-foreground: 0.55 0.02 250;
+    --muted: 0.94 0.006 260;
+    --muted-foreground: 0.48 0.03 260;
 
-    /* Accent - Softer teal highlight */
-    --accent: 0.23 0.025 195;
-    --accent-foreground: 0.78 0.15 195;
+    /* Accent - Light saffron tint */
+    --accent: 0.96 0.025 50;
+    --accent-foreground: 0.45 0.14 50;
 
     /* Destructive */
-    --destructive: 0.63 0.22 25;
-    --destructive-foreground: 0.98 0 0;
+    --destructive: 0.58 0.22 25;
+    --destructive-foreground: 1 0 0;
 
     /* Borders */
-    --border: 0.25 0.015 250;
-    --input: 0.22 0.012 250;
-    --ring: 0.78 0.15 195;
+    --border: 0.88 0.012 260;
+    --input: 0.9 0.01 260;
+    --ring: 0.28 0.12 255;
 
     /* Charts */
-    --chart-1: 0.78 0.15 195;
-    --chart-2: 0.72 0.14 155;
-    --chart-3: 0.82 0.12 85;
-    --chart-4: 0.68 0.18 285;
-    --chart-5: 0.65 0.22 25;
+    --chart-1: 0.28 0.12 255;
+    --chart-2: 0.72 0.18 48;
+    --chart-3: 0.55 0.16 155;
+    --chart-4: 0.62 0.19 30;
+    --chart-5: 0.52 0.18 290;
 
     /* Sidebar */
-    --sidebar: 0.11 0.007 250;
-    --sidebar-foreground: 0.85 0.01 250;
-    --sidebar-primary: 0.78 0.15 195;
-    --sidebar-primary-foreground: 0.13 0.008 250;
-    --sidebar-accent: 0.18 0.018 195;
-    --sidebar-accent-foreground: 0.78 0.15 195;
-    --sidebar-border: 0.22 0.012 250;
-    --sidebar-ring: 0.78 0.15 195;
+    --sidebar: 0.19 0.06 255;
+    --sidebar-foreground: 0.9 0.01 85;
+    --sidebar-primary: 0.72 0.18 48;
+    --sidebar-primary-foreground: 0.18 0.02 260;
+    --sidebar-accent: 0.28 0.09 255;
+    --sidebar-accent-foreground: 0.9 0.01 85;
+    --sidebar-border: 0.3 0.08 255;
+    --sidebar-ring: 0.72 0.18 48;
 
     /* Custom semantic tokens */
-    --success: 0.72 0.16 155;
-    --success-foreground: 0.13 0.008 250;
-    --warning: 0.82 0.14 75;
-    --warning-foreground: 0.13 0.008 250;
-    --info: 0.7 0.14 220;
-    --info-foreground: 0.98 0 0;
+    --success: 0.55 0.16 155;
+    --success-foreground: 1 0 0;
+    --warning: 0.72 0.18 80;
+    --warning-foreground: 0.18 0.02 260;
+
+    /* ASK Brand */
+    --saffron: 0.72 0.18 48;
+    --saffron-light: 0.92 0.06 55;
+    --navy: 0.22 0.1 255;
+    --navy-dark: 0.15 0.08 255;
+    --india-green: 0.48 0.15 155;
   }
 
   * {
@@ -92,17 +97,28 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: "Sora", "Cabinet Grotesk", sans-serif;
+    font-family: "Plus Jakarta Sans", sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: "Cabinet Grotesk", sans-serif;
+    font-family: "Plus Jakarta Sans", sans-serif;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
+  }
+
+  .font-serif {
+    font-family: "Fraunces", serif;
   }
 
   .font-mono {
     font-family: "Geist Mono", monospace;
+  }
+}
+
+@layer base {
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
   }
 }
 
@@ -131,8 +147,28 @@
   .border-warning\/20 {
     border-color: oklch(var(--warning) / 0.2);
   }
-  .text-success-foreground {
-    color: oklch(var(--success-foreground));
+
+  /* ASK custom tokens */
+  .bg-saffron {
+    background-color: oklch(var(--saffron));
+  }
+  .bg-saffron-light {
+    background-color: oklch(var(--saffron-light));
+  }
+  .text-saffron {
+    color: oklch(var(--saffron));
+  }
+  .bg-navy {
+    background-color: oklch(var(--navy));
+  }
+  .text-navy {
+    color: oklch(var(--navy));
+  }
+  .bg-india-green {
+    background-color: oklch(var(--india-green));
+  }
+  .text-india-green {
+    color: oklch(var(--india-green));
   }
 
   /* Scrollbar styling */
@@ -141,38 +177,36 @@
     scrollbar-color: oklch(var(--border)) transparent;
   }
 
-  /* Subtle grid background */
-  .grid-bg {
-    background-image: 
-      linear-gradient(oklch(var(--border) / 0.3) 1px, transparent 1px),
-      linear-gradient(90deg, oklch(var(--border) / 0.3) 1px, transparent 1px);
-    background-size: 40px 40px;
+  /* Government stripe header decoration */
+  .tricolor-stripe {
+    background: linear-gradient(
+      to right,
+      oklch(var(--saffron)) 0%,
+      oklch(var(--saffron)) 33.3%,
+      white 33.3%,
+      white 66.6%,
+      oklch(var(--india-green)) 66.6%,
+      oklch(var(--india-green)) 100%
+    );
   }
 
-  /* Glowing text effect for metrics */
-  .glow-text {
-    text-shadow: 0 0 20px oklch(var(--primary) / 0.4);
+  /* Subtle dot pattern */
+  .dot-pattern {
+    background-image: radial-gradient(oklch(var(--border)) 1px, transparent 1px);
+    background-size: 20px 20px;
   }
 
-  /* Glass card */
-  .glass-card {
-    background: oklch(var(--card) / 0.8);
-    backdrop-filter: blur(12px);
-    border: 1px solid oklch(var(--border) / 0.6);
+  /* Card hover lift */
+  .card-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px oklch(var(--navy) / 0.1);
   }
 
-  /* Teal accent line */
-  .accent-line {
-    position: relative;
-  }
-  .accent-line::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: oklch(var(--primary));
-    border-radius: 0 2px 2px 0;
+  /* India flag inspired gradient */
+  .india-gradient {
+    background: linear-gradient(135deg, oklch(var(--saffron-light)) 0%, white 50%, oklch(0.92 0.05 155) 100%);
   }
 }

@@ -2,127 +2,94 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useActor } from "./useActor";
 
-const SAMPLE_CUSTOMERS = [
+const SAMPLE_SERVICES = [
   {
-    name: "Priya Sharma",
-    email: "priya@nexatech.io",
-    phone: "+1 415 555 0101",
-    company: "NexaTech Solutions",
+    name: "Birth Certificate",
+    description:
+      "Apply for a new birth certificate or obtain a certified copy for newborns and citizens born within the district.",
+    category: "Civil Registration",
+    fee: BigInt(50),
+    documents: [
+      "Hospital birth record",
+      "Parent Aadhaar card",
+      "Parent marriage certificate",
+    ],
   },
   {
-    name: "Marcus Rivera",
-    email: "marcus@venturepeak.com",
-    phone: "+1 628 555 0233",
-    company: "VenturePeak Capital",
+    name: "Income Certificate",
+    description:
+      "Government-issued certificate verifying annual income of the applicant for scholarship, loan, and welfare schemes.",
+    category: "Revenue",
+    fee: BigInt(30),
+    documents: [
+      "Aadhaar card",
+      "Ration card",
+      "Salary slip or self-declaration",
+    ],
   },
   {
-    name: "Elena Petrova",
-    email: "elena@artisancraft.co",
-    phone: "+1 212 555 0189",
-    company: "Artisan Craft Co.",
+    name: "Domicile Certificate",
+    description:
+      "Certificate confirming permanent residency in the state for employment, education, and government scheme benefits.",
+    category: "Revenue",
+    fee: BigInt(30),
+    documents: ["Aadhaar card", "Voter ID", "Utility bill (electricity/water)"],
   },
   {
-    name: "James O'Brien",
-    email: "james@meridiangroup.biz",
-    phone: "+1 650 555 0347",
-    company: "Meridian Group",
+    name: "Caste Certificate",
+    description:
+      "Issuance of SC/ST/OBC caste certificate for availing government reservations and social welfare benefits.",
+    category: "Social Welfare",
+    fee: BigInt(0),
+    documents: [
+      "Aadhaar card",
+      "Ration card",
+      "Parent caste certificate (if available)",
+    ],
+  },
+  {
+    name: "Pension Enrollment",
+    description:
+      "Registration for old-age, widow, and disability pension under central and state government schemes.",
+    category: "Social Welfare",
+    fee: BigInt(0),
+    documents: [
+      "Aadhaar card",
+      "Bank passbook",
+      "Age proof",
+      "Disability certificate (for disability pension)",
+    ],
+  },
+  {
+    name: "Driving License Application",
+    description:
+      "Apply for a new learner's license or permanent driving license for two-wheelers and four-wheelers.",
+    category: "Transport",
+    fee: BigInt(200),
+    documents: [
+      "Aadhaar card",
+      "Passport-size photograph",
+      "Medical fitness certificate",
+      "Address proof",
+    ],
   },
 ];
 
-const SAMPLE_INVOICES = [
+const SAMPLE_NOTICES = [
   {
-    title: "Q1 Software License",
-    amount: 4800,
-    dueDate: "2026-03-15",
-    status: "paid",
+    title: "Ayushman Bharat Camp – Free Health Check-up",
+    content:
+      "A free health check-up camp under Ayushman Bharat PM-JAY scheme will be organized at Atal Seva Kendra on 15th March 2026. All BPL families are encouraged to attend. Registration open at the center from 9 AM to 5 PM.",
   },
   {
-    title: "Brand Identity Package",
-    amount: 12500,
-    dueDate: "2026-03-28",
-    status: "unpaid",
+    title: "Extended Hours for Election Voter ID Applications",
+    content:
+      "In view of upcoming elections, the center will remain open from 8 AM to 8 PM on all working days till 31st March 2026 for Voter ID enrollment and corrections. Citizens may also apply online at voterportal.eci.gov.in.",
   },
   {
-    title: "Annual Support Contract",
-    amount: 2400,
-    dueDate: "2026-04-05",
-    status: "paid",
-  },
-  {
-    title: "Enterprise Consulting Retainer",
-    amount: 8750,
-    dueDate: "2026-04-20",
-    status: "unpaid",
-  },
-];
-
-const SAMPLE_TASKS = [
-  {
-    title: "Finalize Q2 budget proposal",
-    description:
-      "Review department submissions and consolidate into final board deck.",
-    priority: "high",
-    dueDate: "2026-03-10",
-    status: "todo",
-  },
-  {
-    title: "Onboard NexaTech integration",
-    description: "Configure API credentials and run end-to-end smoke tests.",
-    priority: "high",
-    dueDate: "2026-03-12",
-    status: "in-progress",
-  },
-  {
-    title: "Update privacy policy docs",
-    description: "Align with GDPR amendments and review with legal team.",
-    priority: "medium",
-    dueDate: "2026-03-20",
-    status: "todo",
-  },
-  {
-    title: "Redesign client portal dashboard",
-    description: "Implement new navigation and analytics widgets.",
-    priority: "medium",
-    dueDate: "2026-03-25",
-    status: "in-progress",
-  },
-  {
-    title: "Migrate legacy customer data",
-    description: "Export from old CRM, clean, and import into new system.",
-    priority: "low",
-    dueDate: "2026-04-01",
-    status: "done",
-  },
-];
-
-const SAMPLE_PRODUCTS = [
-  {
-    name: "Starter CRM Bundle",
-    description:
-      "Contact management, pipeline tracking, and email integration for teams up to 10.",
-    price: 49,
-    category: "Software",
-  },
-  {
-    name: "Analytics Pro Suite",
-    description:
-      "Advanced reporting, custom dashboards, and data export tools for enterprise teams.",
-    price: 199,
-    category: "Software",
-  },
-  {
-    name: "Team Collaboration Pack",
-    description:
-      "Shared workspaces, task boards, file storage, and video meeting integrations.",
-    price: 89,
-    category: "Productivity",
-  },
-  {
-    name: "Priority Support Plan",
-    description:
-      "Dedicated support engineer, 4-hour SLA, and monthly strategy calls.",
-    price: 299,
-    category: "Services",
+    title: "PM Kisan Samman Nidhi – Correction Drive",
+    content:
+      "Farmers who have discrepancies in their PM-Kisan beneficiary records are requested to visit the center with Aadhaar card and bank passbook for correction before 20th March 2026.",
   },
 ];
 
@@ -138,77 +105,43 @@ export function useSeedData() {
       if (!actor) return;
       seededRef.current = true;
       try {
-        const [customers, invoices, tasks, products] = await Promise.all([
-          actor.listCustomers(),
-          actor.listInvoices(),
-          actor.listTasks(),
-          actor.listProducts(),
+        const [services, notices] = await Promise.all([
+          actor.getServices(),
+          actor.getAllNotices(),
         ]);
 
-        const nonInvoicePromises: Promise<unknown>[] = [];
+        const promises: Promise<unknown>[] = [];
 
-        if (customers.length === 0) {
-          for (const c of SAMPLE_CUSTOMERS) {
-            nonInvoicePromises.push(
-              actor.createCustomer(c.name, c.email, c.phone, c.company),
+        if (services.length === 0) {
+          for (const s of SAMPLE_SERVICES) {
+            promises.push(
+              actor.addService(
+                s.name,
+                s.description,
+                s.category,
+                s.fee,
+                s.documents,
+              ),
             );
           }
         }
 
-        if (products.length === 0) {
-          for (const p of SAMPLE_PRODUCTS) {
-            nonInvoicePromises.push(
-              actor.createProduct(p.name, p.description, p.price, p.category),
-            );
+        if (notices.length === 0) {
+          for (const n of SAMPLE_NOTICES) {
+            promises.push(actor.addNotice(n.title, n.content));
           }
         }
 
-        if (tasks.length === 0) {
-          for (const t of SAMPLE_TASKS) {
-            nonInvoicePromises.push(
-              actor
-                .createTask(t.title, t.description, t.priority, t.dueDate)
-                .then(async (task) => {
-                  if (t.status !== "todo") {
-                    await actor.updateTaskStatus(task.id, t.status);
-                  }
-                }),
-            );
-          }
-        }
+        await Promise.all(promises);
 
-        await Promise.all(nonInvoicePromises);
-
-        if (invoices.length === 0) {
-          const newCustomers =
-            customers.length > 0 ? customers : await actor.listCustomers();
-          for (let i = 0; i < SAMPLE_INVOICES.length; i++) {
-            const inv = SAMPLE_INVOICES[i];
-            const customerId =
-              newCustomers[i % Math.max(newCustomers.length, 1)]?.id ??
-              BigInt(1);
-            const created = await actor.createInvoice(
-              inv.title,
-              customerId,
-              inv.amount,
-              inv.dueDate,
-            );
-            if (inv.status === "paid") {
-              await actor.markInvoicePaid(created.id);
-            }
-          }
-        }
-
-        qc.invalidateQueries({ queryKey: ["customers"] });
-        qc.invalidateQueries({ queryKey: ["invoices"] });
-        qc.invalidateQueries({ queryKey: ["tasks"] });
-        qc.invalidateQueries({ queryKey: ["products"] });
-        qc.invalidateQueries({ queryKey: ["dashboardStats"] });
+        qc.invalidateQueries({ queryKey: ["services"] });
+        qc.invalidateQueries({ queryKey: ["notices"] });
+        qc.invalidateQueries({ queryKey: ["stats"] });
       } catch (err) {
         console.error("Seed failed:", err);
       }
     }
 
-    seed();
+    void seed();
   }, [actor, isFetching, qc]);
 }

@@ -10,45 +10,52 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
-export interface Customer {
-  'id' : bigint,
-  'name' : string,
-  'createdAt' : bigint,
-  'email' : string,
-  'company' : string,
-  'phone' : string,
-}
-export interface DashboardStats {
-  'openTasks' : bigint,
-  'pendingInvoices' : bigint,
-  'totalRevenue' : number,
-  'totalCustomers' : bigint,
-}
-export interface Invoice {
+export interface Appointment {
   'id' : bigint,
   'status' : string,
-  'title' : string,
+  'serviceName' : string,
+  'date' : string,
   'createdAt' : bigint,
-  'dueDate' : string,
-  'customerId' : bigint,
-  'amount' : number,
+  'citizenName' : string,
+  'contactNumber' : string,
+  'serviceId' : bigint,
+  'timeSlot' : string,
 }
-export interface Product {
+export interface Notice {
   'id' : bigint,
+  'title' : string,
+  'postedAt' : bigint,
+  'content' : string,
+  'isActive' : boolean,
+}
+export interface Service {
+  'id' : bigint,
+  'fee' : bigint,
   'name' : string,
-  'createdAt' : bigint,
   'description' : string,
+  'isActive' : boolean,
+  'documentsRequired' : Array<string>,
   'category' : string,
-  'price' : number,
 }
-export interface Task {
+export interface ServiceRequest {
   'id' : bigint,
   'status' : string,
-  'title' : string,
+  'serviceName' : string,
   'createdAt' : bigint,
-  'dueDate' : string,
   'description' : string,
-  'priority' : string,
+  'citizenName' : string,
+  'contactNumber' : string,
+  'serviceId' : bigint,
+  'remarks' : string,
+}
+export interface Stats {
+  'completedRequests' : bigint,
+  'rejectedRequests' : bigint,
+  'cancelledAppointments' : bigint,
+  'pendingRequests' : bigint,
+  'completedAppointments' : bigint,
+  'inProgressRequests' : bigint,
+  'scheduledAppointments' : bigint,
 }
 export interface UserProfile { 'name' : string }
 export type UserRole = { 'admin' : null } |
@@ -56,47 +63,40 @@ export type UserRole = { 'admin' : null } |
   { 'guest' : null };
 export interface _SERVICE {
   '_initializeAccessControlWithSecret' : ActorMethod<[string], undefined>,
+  'addNotice' : ActorMethod<[string, string], undefined>,
+  'addService' : ActorMethod<
+    [string, string, string, bigint, Array<string>],
+    undefined
+  >,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
-  'createCustomer' : ActorMethod<[string, string, string, string], Customer>,
-  'createInvoice' : ActorMethod<[string, bigint, number, string], Invoice>,
-  'createProduct' : ActorMethod<[string, string, number, string], Product>,
-  'createTask' : ActorMethod<[string, string, string, string], Task>,
-  'deleteCustomer' : ActorMethod<[bigint], undefined>,
-  'deleteInvoice' : ActorMethod<[bigint], undefined>,
-  'deleteProduct' : ActorMethod<[bigint], undefined>,
-  'deleteTask' : ActorMethod<[bigint], undefined>,
+  'bookAppointment' : ActorMethod<
+    [string, string, bigint, string, string],
+    undefined
+  >,
+  'getAllAppointments' : ActorMethod<[], Array<Appointment>>,
+  'getAllNotices' : ActorMethod<[], Array<Notice>>,
+  'getAllServiceRequests' : ActorMethod<[], Array<ServiceRequest>>,
   'getCallerUserProfile' : ActorMethod<[], [] | [UserProfile]>,
   'getCallerUserRole' : ActorMethod<[], UserRole>,
-  'getCustomer' : ActorMethod<[bigint], Customer>,
-  'getDashboardStats' : ActorMethod<[], DashboardStats>,
-  'getInvoice' : ActorMethod<[bigint], Invoice>,
-  'getProduct' : ActorMethod<[bigint], Product>,
-  'getTask' : ActorMethod<[bigint], Task>,
+  'getServices' : ActorMethod<[], Array<Service>>,
+  'getStats' : ActorMethod<[], Stats>,
   'getUserProfile' : ActorMethod<[Principal], [] | [UserProfile]>,
   'isCallerAdmin' : ActorMethod<[], boolean>,
-  'listCustomers' : ActorMethod<[], Array<Customer>>,
-  'listInvoices' : ActorMethod<[], Array<Invoice>>,
-  'listProducts' : ActorMethod<[], Array<Product>>,
-  'listTasks' : ActorMethod<[], Array<Task>>,
-  'markInvoicePaid' : ActorMethod<[bigint], undefined>,
   'saveCallerUserProfile' : ActorMethod<[UserProfile], undefined>,
-  'updateCustomer' : ActorMethod<
-    [bigint, string, string, string, string],
+  'submitServiceRequest' : ActorMethod<
+    [string, string, bigint, string],
     undefined
   >,
-  'updateInvoice' : ActorMethod<
-    [bigint, string, bigint, number, string],
+  'toggleNotice' : ActorMethod<[bigint, boolean], undefined>,
+  'updateAppointmentStatus' : ActorMethod<[bigint, string], undefined>,
+  'updateService' : ActorMethod<
+    [bigint, string, string, string, bigint, Array<string>, boolean],
     undefined
   >,
-  'updateProduct' : ActorMethod<
-    [bigint, string, string, number, string],
+  'updateServiceRequestStatus' : ActorMethod<
+    [bigint, string, string],
     undefined
   >,
-  'updateTask' : ActorMethod<
-    [bigint, string, string, string, string],
-    undefined
-  >,
-  'updateTaskStatus' : ActorMethod<[bigint, string], undefined>,
 }
 export declare const idlService: IDL.ServiceClass;
 export declare const idlInitArgs: IDL.Type[];

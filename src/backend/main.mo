@@ -1,115 +1,82 @@
 import Map "mo:core/Map";
+import Nat "mo:core/Nat";
 import Text "mo:core/Text";
 import Array "mo:core/Array";
-import Float "mo:core/Float";
 import Time "mo:core/Time";
 import Iter "mo:core/Iter";
-import Runtime "mo:core/Runtime";
-import Order "mo:core/Order";
 import Principal "mo:core/Principal";
+import Runtime "mo:core/Runtime";
 import MixinAuthorization "authorization/MixinAuthorization";
 import AccessControl "authorization/access-control";
+import Migration "migration";
 
+(with migration = Migration.run)
 actor {
-  module DashboardStats {
-    public func compare(a : DashboardStats, b : DashboardStats) : Order.Order {
-      Text.compare(a.totalRevenue.toText(), b.totalRevenue.toText());
-    };
-  };
-
-  type Customer = {
-    id : Nat;
-    name : Text;
-    email : Text;
-    phone : Text;
-    company : Text;
-    createdAt : Int; // timestamp
-  };
-
-  module Customer {
-    public func compare(a : Customer, b : Customer) : Order.Order {
-      Nat.compare(a.id, b.id);
-    };
-  };
-
-  type Invoice = {
-    id : Nat;
-    title : Text;
-    customerId : Nat;
-    amount : Float;
-    status : Text; // "paid" or "unpaid"
-    dueDate : Text;
-    createdAt : Int; // timestamp
-  };
-
-  module Invoice {
-    public func compare(a : Invoice, b : Invoice) : Order.Order {
-      switch (Text.compare(a.status, b.status)) {
-        case (#equal) { Float.compare(a.amount, b.amount) };
-        case (order) { order };
-      };
-    };
-
-    public func compareByStatus(a : Invoice, b : Invoice) : Order.Order {
-      Text.compare(a.status, b.status);
-    };
-  };
-
-  type Task = {
-    id : Nat;
-    title : Text;
-    description : Text;
-    status : Text; // "todo", "in-progress", "done"
-    priority : Text; // "low", "medium", "high"
-    dueDate : Text;
-    createdAt : Int; // timestamp
-  };
-
-  module Task {
-    public func compare(a : Task, b : Task) : Order.Order {
-      Text.compare(a.priority, b.priority);
-    };
-
-    public func compareByStatus(a : Task, b : Task) : Order.Order {
-      Text.compare(a.status, b.status);
-    };
-  };
-
-  type Product = {
+  type Service = {
     id : Nat;
     name : Text;
     description : Text;
-    price : Float;
     category : Text;
-    createdAt : Int; // timestamp
+    fee : Nat;
+    documentsRequired : [Text];
+    isActive : Bool;
   };
 
-  module Product {
-    public func compare(a : Product, b : Product) : Order.Order {
-      Text.compare(a.category, b.category);
-    };
+  type ServiceRequest = {
+    id : Nat;
+    citizenName : Text;
+    contactNumber : Text;
+    serviceId : Nat;
+    serviceName : Text;
+    description : Text;
+    status : Text; // "Pending", "InProgress", "Completed", "Rejected"
+    createdAt : Int;
+    remarks : Text;
   };
 
-  type DashboardStats = {
-    totalRevenue : Float;
-    totalCustomers : Nat;
-    openTasks : Nat;
-    pendingInvoices : Nat;
+  type Appointment = {
+    id : Nat;
+    citizenName : Text;
+    contactNumber : Text;
+    serviceId : Nat;
+    serviceName : Text;
+    date : Text;
+    timeSlot : Text;
+    status : Text; // "Scheduled", "Completed", "Cancelled"
+    createdAt : Int;
+  };
+
+  type Notice = {
+    id : Nat;
+    title : Text;
+    content : Text;
+    postedAt : Int;
+    isActive : Bool;
+  };
+
+  type Stats = {
+    pendingRequests : Nat;
+    inProgressRequests : Nat;
+    completedRequests : Nat;
+    rejectedRequests : Nat;
+    scheduledAppointments : Nat;
+    completedAppointments : Nat;
+    cancelledAppointments : Nat;
   };
 
   public type UserProfile = {
     name : Text;
   };
 
-  var nextCustomerId = 1;
-  var nextInvoiceId = 1;
-  var nextTaskId = 1;
-  var nextProductId = 1;
+  var nextServiceId = 1;
+  var nextRequestId = 1;
+  var nextAppointmentId = 1;
+  var nextNoticeId = 1;
 
-  let customers = Map.empty<Nat, Customer>();
-  let invoices = Map.empty<Nat, Invoice>();
-  let tasks = Map.empty<Nat, Task>();
-  let products = Map.empty<Nat, Product>();
+  let services = Map.empty<Nat, Service>();
+  let requests = Map.empty<Nat, ServiceRequest>();
+  let appointments = Map.empty<Nat, Appointment>();
+  let notices = Map.empty<Nat, Notice>();
   let userProfiles = Map.empty<Principal, UserProfile>();
 
   // ==============================
@@ -118,9 +85,6 @@ actor {
   let accessControlState = AccessControl.initState();
   include MixinAuthorization(accessControlState);
 
-  // ==============================
-  // User Profile Management
-  // ==============================
   public query ({ caller }) func getCallerUserProfile() : async ?UserProfile {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
       Runtime.trap("Unauthorized: Only users can view profiles");
@@ -143,382 +107,229 @@ actor {
   };
 
   // ==============================
-  // Customer Management
+  // Service Operations
   // ==============================
-  public shared ({ caller }) func createCustomer(name : Text, email : Text, phone : Text, company : Text) : async Customer {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can create customers");
-    };
-
-    let customer : Customer = {
-      id = nextCustomerId;
-      name;
-      email;
-      phone;
-      company;
-      createdAt = Time.now();
-    };
-
-    customers.add(nextCustomerId, customer);
-    nextCustomerId += 1;
-    customer;
+  public query ({ caller }) func getServices() : async [Service] {
+    // Public access - anyone can view services
+    services.values().toArray();
   };
 
-  public query ({ caller }) func getCustomer(id : Nat) : async Customer {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can view customers");
+  public shared ({ caller }) func addService(name : Text, description : Text, category : Text, fee : Nat, documents : [Text]) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add services");
     };
 
-    switch (customers.get(id)) {
-      case (null) { Runtime.trap("Customer not found") };
-      case (?customer) { customer };
-    };
-  };
-
-  public shared ({ caller }) func updateCustomer(id : Nat, name : Text, email : Text, phone : Text, company : Text) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can update customers");
-    };
-
-    switch (customers.get(id)) {
-      case (null) { Runtime.trap("Customer not found") };
-      case (?existing) {
-        let updated : Customer = {
-          id = existing.id;
-          name;
-          email;
-          phone;
-          company;
-          createdAt = existing.createdAt;
-        };
-        customers.add(id, updated);
-      };
-    };
-  };
-
-  public shared ({ caller }) func deleteCustomer(id : Nat) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can delete customers");
-    };
-
-    if (not customers.containsKey(id)) {
-      Runtime.trap("Customer not found");
-    };
-    customers.remove(id);
-  };
-
-  public query ({ caller }) func listCustomers() : async [Customer] {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can list customers");
-    };
-
-    customers.values().toArray().sort();
-  };
-
-  // ==============================
-  // Invoice Management
-  // ==============================
-  public shared ({ caller }) func createInvoice(title : Text, customerId : Nat, amount : Float, dueDate : Text) : async Invoice {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can create invoices");
-    };
-
-    if (not customers.containsKey(customerId)) {
-      Runtime.trap("Invalid customerId");
-    };
-
-    let invoice : Invoice = {
-      id = nextInvoiceId;
-      title;
-      customerId;
-      amount;
-      status = "unpaid";
-      dueDate;
-      createdAt = Time.now();
-    };
-
-    invoices.add(nextInvoiceId, invoice);
-    nextInvoiceId += 1;
-    invoice;
-  };
-
-  public query ({ caller }) func getInvoice(id : Nat) : async Invoice {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can view invoices");
-    };
-
-    switch (invoices.get(id)) {
-      case (null) { Runtime.trap("Invoice not found") };
-      case (?invoice) { invoice };
-    };
-  };
-
-  public shared ({ caller }) func updateInvoice(id : Nat, title : Text, customerId : Nat, amount : Float, dueDate : Text) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can update invoices");
-    };
-
-    switch (invoices.get(id)) {
-      case (null) { Runtime.trap("Invoice not found") };
-      case (?existing) {
-        let updated : Invoice = {
-          id = existing.id;
-          title;
-          customerId;
-          amount;
-          status = existing.status;
-          dueDate;
-          createdAt = existing.createdAt;
-        };
-        invoices.add(id, updated);
-      };
-    };
-  };
-
-  public shared ({ caller }) func deleteInvoice(id : Nat) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can delete invoices");
-    };
-
-    if (not invoices.containsKey(id)) {
-      Runtime.trap("Invoice not found");
-    };
-    invoices.remove(id);
-  };
-
-  public query ({ caller }) func listInvoices() : async [Invoice] {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can list invoices");
-    };
-
-    invoices.values().toArray();
-  };
-
-  public shared ({ caller }) func markInvoicePaid(id : Nat) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can mark invoices as paid");
-    };
-
-    switch (invoices.get(id)) {
-      case (null) { Runtime.trap("Invoice not found") };
-      case (?existing) {
-        let updated : Invoice = {
-          id = existing.id;
-          title = existing.title;
-          customerId = existing.customerId;
-          amount = existing.amount;
-          status = "paid";
-          dueDate = existing.dueDate;
-          createdAt = existing.createdAt;
-        };
-        invoices.add(id, updated);
-      };
-    };
-  };
-
-  // ==============================
-  // Task Management
-  // ==============================
-  public shared ({ caller }) func createTask(title : Text, description : Text, priority : Text, dueDate : Text) : async Task {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can create tasks");
-    };
-
-    let task : Task = {
-      id = nextTaskId;
-      title;
-      description;
-      status = "todo";
-      priority;
-      dueDate;
-      createdAt = Time.now();
-    };
-
-    tasks.add(nextTaskId, task);
-    nextTaskId += 1;
-    task;
-  };
-
-  public query ({ caller }) func getTask(id : Nat) : async Task {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can view tasks");
-    };
-
-    switch (tasks.get(id)) {
-      case (null) { Runtime.trap("Task not found") };
-      case (?task) { task };
-    };
-  };
-
-  public shared ({ caller }) func updateTask(id : Nat, title : Text, description : Text, priority : Text, dueDate : Text) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can update tasks");
-    };
-
-    switch (tasks.get(id)) {
-      case (null) { Runtime.trap("Task not found") };
-      case (?existing) {
-        let updated : Task = {
-          id = existing.id;
-          title;
-          description;
-          status = existing.status;
-          priority;
-          dueDate;
-          createdAt = existing.createdAt;
-        };
-        tasks.add(id, updated);
-      };
-    };
-  };
-
-  public shared ({ caller }) func deleteTask(id : Nat) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can delete tasks");
-    };
-
-    if (not tasks.containsKey(id)) {
-      Runtime.trap("Task not found");
-    };
-    tasks.remove(id);
-  };
-
-  public query ({ caller }) func listTasks() : async [Task] {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can list tasks");
-    };
-
-    tasks.values().toArray().sort();
-  };
-
-  public shared ({ caller }) func updateTaskStatus(id : Nat, status : Text) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can update task status");
-    };
-
-    switch (tasks.get(id)) {
-      case (null) { Runtime.trap("Task not found") };
-      case (?existing) {
-        let updated : Task = {
-          id = existing.id;
-          title = existing.title;
-          description = existing.description;
-          status;
-          priority = existing.priority;
-          dueDate = existing.dueDate;
-          createdAt = existing.createdAt;
-        };
-        tasks.add(id, updated);
-      };
-    };
-  };
-
-  // ==============================
-  // Product/Service Management
-  // ==============================
-  public shared ({ caller }) func createProduct(name : Text, description : Text, price : Float, category : Text) : async Product {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can create products");
-    };
-
-    let product : Product = {
-      id = nextProductId;
+    let service : Service = {
+      id = nextServiceId;
       name;
       description;
-      price;
       category;
-      createdAt = Time.now();
+      fee;
+      documentsRequired = documents;
+      isActive = true;
     };
 
-    products.add(nextProductId, product);
-    nextProductId += 1;
-    product;
+    services.add(nextServiceId, service);
+    nextServiceId += 1;
   };
 
-  public query ({ caller }) func getProduct(id : Nat) : async Product {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can view products");
+  public shared ({ caller }) func updateService(id : Nat, name : Text, description : Text, category : Text, fee : Nat, documents : [Text], isActive : Bool) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update services");
     };
 
-    switch (products.get(id)) {
-      case (null) { Runtime.trap("Product not found") };
-      case (?product) { product };
-    };
-  };
-
-  public shared ({ caller }) func updateProduct(id : Nat, name : Text, description : Text, price : Float, category : Text) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can update products");
-    };
-
-    switch (products.get(id)) {
-      case (null) { Runtime.trap("Product not found") };
-      case (?existing) {
-        let updated : Product = {
-          id = existing.id;
+    switch (services.get(id)) {
+      case (null) { Runtime.trap("Service not found") };
+      case (?_existing) {
+        let service : Service = {
+          id;
           name;
           description;
-          price;
           category;
-          createdAt = existing.createdAt;
+          fee;
+          documentsRequired = documents;
+          isActive;
         };
-        products.add(id, updated);
+        services.add(id, service);
       };
     };
-  };
-
-  public shared ({ caller }) func deleteProduct(id : Nat) : async () {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can delete products");
-    };
-
-    if (not products.containsKey(id)) {
-      Runtime.trap("Product not found");
-    };
-    products.remove(id);
-  };
-
-  public query ({ caller }) func listProducts() : async [Product] {
-    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can list products");
-    };
-
-    products.values().toArray().sort();
   };
 
   // ==============================
-  // Dashboard Stats
+  // Service Request Operations
   // ==============================
-  public query ({ caller }) func getDashboardStats() : async DashboardStats {
+  public shared ({ caller }) func submitServiceRequest(citizenName : Text, contactNumber : Text, serviceId : Nat, description : Text) : async () {
     if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
-      Runtime.trap("Unauthorized: Only users can view dashboard stats");
+      Runtime.trap("Unauthorized: Only users can submit service requests");
     };
 
-    var totalRevenue : Float = 0.0;
-    var openTasks : Nat = 0;
-    var pendingInvoices : Nat = 0;
+    switch (services.get(serviceId)) {
+      case (null) { Runtime.trap("Invalid service ID") };
+      case (?service) {
+        let request : ServiceRequest = {
+          id = nextRequestId;
+          citizenName;
+          contactNumber;
+          serviceId;
+          serviceName = service.name;
+          description;
+          status = "Pending";
+          createdAt = Time.now();
+          remarks = "";
+        };
 
-    for (invoice in invoices.values()) {
-      if (invoice.status == "paid") {
-        totalRevenue += invoice.amount;
-      } else {
-        pendingInvoices += 1;
+        requests.add(nextRequestId, request);
+        nextRequestId += 1;
       };
     };
+  };
 
-    for (task in tasks.values()) {
-      if (task.status != "done") {
-        openTasks += 1;
-      };
+  public query ({ caller }) func getAllServiceRequests() : async [ServiceRequest] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can view all service requests");
+    };
+    requests.values().toArray();
+  };
+
+  public shared ({ caller }) func updateServiceRequestStatus(id : Nat, status : Text, remarks : Text) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update request statuses");
     };
 
-    let totalCustomers = customers.size();
+    switch (requests.get(id)) {
+      case (null) { Runtime.trap("Request not found") };
+      case (?request) {
+        let updated : ServiceRequest = {
+          request with
+          status;
+          remarks;
+        };
+        requests.add(id, updated);
+      };
+    };
+  };
+
+  // ==============================
+  // Appointment Operations
+  // ==============================
+  public shared ({ caller }) func bookAppointment(citizenName : Text, contactNumber : Text, serviceId : Nat, date : Text, timeSlot : Text) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #user))) {
+      Runtime.trap("Unauthorized: Only users can book appointments");
+    };
+
+    switch (services.get(serviceId)) {
+      case (null) { Runtime.trap("Invalid service ID") };
+      case (?service) {
+        let appointment : Appointment = {
+          id = nextAppointmentId;
+          citizenName;
+          contactNumber;
+          serviceId;
+          serviceName = service.name;
+          date;
+          timeSlot;
+          status = "Scheduled";
+          createdAt = Time.now();
+        };
+
+        appointments.add(nextAppointmentId, appointment);
+        nextAppointmentId += 1;
+      };
+    };
+  };
+
+  public query ({ caller }) func getAllAppointments() : async [Appointment] {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can view all appointments");
+    };
+    appointments.values().toArray();
+  };
+
+  public shared ({ caller }) func updateAppointmentStatus(id : Nat, status : Text) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can update appointment statuses");
+    };
+
+    switch (appointments.get(id)) {
+      case (null) { Runtime.trap("Appointment not found") };
+      case (?appointment) {
+        let updated : Appointment = {
+          appointment with status
+        };
+        appointments.add(id, updated);
+      };
+    };
+  };
+
+  // ==============================
+  // Notice Operations
+  // ==============================
+  public shared ({ caller }) func addNotice(title : Text, content : Text) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can add notices");
+    };
+
+    let notice : Notice = {
+      id = nextNoticeId;
+      title;
+      content;
+      postedAt = Time.now();
+      isActive = true;
+    };
+
+    notices.add(nextNoticeId, notice);
+    nextNoticeId += 1;
+  };
+
+  public query ({ caller }) func getAllNotices() : async [Notice] {
+    // Public access - anyone can view notices
+    notices.values().toArray();
+  };
+
+  public shared ({ caller }) func toggleNotice(id : Nat, isActive : Bool) : async () {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can toggle notices");
+    };
+
+    switch (notices.get(id)) {
+      case (null) { Runtime.trap("Notice not found") };
+      case (?notice) {
+        let updated : Notice = {
+          notice with isActive
+        };
+        notices.add(id, updated);
+      };
+    };
+  };
+
+  // ==============================
+  // Statistics
+  // ==============================
+  public query ({ caller }) func getStats() : async Stats {
+    if (not (AccessControl.hasPermission(accessControlState, caller, #admin))) {
+      Runtime.trap("Unauthorized: Only admins can view statistics");
+    };
+
+    let allRequests : [ServiceRequest] = requests.values().toArray();
+    let allAppointments : [Appointment] = appointments.values().toArray();
+
+    let pendingRequests = allRequests.filter(func(r) { r.status == "Pending" }).size();
+    let inProgressRequests = allRequests.filter(func(r) { r.status == "InProgress" }).size();
+    let completedRequests = allRequests.filter(func(r) { r.status == "Completed" }).size();
+    let rejectedRequests = allRequests.filter(func(r) { r.status == "Rejected" }).size();
+
+    let scheduledAppointments = allAppointments.filter(func(a) { a.status == "Scheduled" }).size();
+    let completedAppointments = allAppointments.filter(func(a) { a.status == "Completed" }).size();
+    let cancelledAppointments = allAppointments.filter(func(a) { a.status == "Cancelled" }).size();
 
     {
-      totalRevenue;
-      totalCustomers;
-      openTasks;
-      pendingInvoices;
+      pendingRequests;
+      inProgressRequests;
+      completedRequests;
+      rejectedRequests;
+      scheduledAppointments;
+      completedAppointments;
+      cancelledAppointments;
     };
   };
 };

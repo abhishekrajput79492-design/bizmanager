@@ -13,111 +13,108 @@ export const UserRole = IDL.Variant({
   'user' : IDL.Null,
   'guest' : IDL.Null,
 });
-export const Customer = IDL.Record({
-  'id' : IDL.Nat,
-  'name' : IDL.Text,
-  'createdAt' : IDL.Int,
-  'email' : IDL.Text,
-  'company' : IDL.Text,
-  'phone' : IDL.Text,
-});
-export const Invoice = IDL.Record({
+export const Appointment = IDL.Record({
   'id' : IDL.Nat,
   'status' : IDL.Text,
-  'title' : IDL.Text,
+  'serviceName' : IDL.Text,
+  'date' : IDL.Text,
   'createdAt' : IDL.Int,
-  'dueDate' : IDL.Text,
-  'customerId' : IDL.Nat,
-  'amount' : IDL.Float64,
+  'citizenName' : IDL.Text,
+  'contactNumber' : IDL.Text,
+  'serviceId' : IDL.Nat,
+  'timeSlot' : IDL.Text,
 });
-export const Product = IDL.Record({
+export const Notice = IDL.Record({
   'id' : IDL.Nat,
-  'name' : IDL.Text,
-  'createdAt' : IDL.Int,
-  'description' : IDL.Text,
-  'category' : IDL.Text,
-  'price' : IDL.Float64,
+  'title' : IDL.Text,
+  'postedAt' : IDL.Int,
+  'content' : IDL.Text,
+  'isActive' : IDL.Bool,
 });
-export const Task = IDL.Record({
+export const ServiceRequest = IDL.Record({
   'id' : IDL.Nat,
   'status' : IDL.Text,
-  'title' : IDL.Text,
+  'serviceName' : IDL.Text,
   'createdAt' : IDL.Int,
-  'dueDate' : IDL.Text,
   'description' : IDL.Text,
-  'priority' : IDL.Text,
+  'citizenName' : IDL.Text,
+  'contactNumber' : IDL.Text,
+  'serviceId' : IDL.Nat,
+  'remarks' : IDL.Text,
 });
 export const UserProfile = IDL.Record({ 'name' : IDL.Text });
-export const DashboardStats = IDL.Record({
-  'openTasks' : IDL.Nat,
-  'pendingInvoices' : IDL.Nat,
-  'totalRevenue' : IDL.Float64,
-  'totalCustomers' : IDL.Nat,
+export const Service = IDL.Record({
+  'id' : IDL.Nat,
+  'fee' : IDL.Nat,
+  'name' : IDL.Text,
+  'description' : IDL.Text,
+  'isActive' : IDL.Bool,
+  'documentsRequired' : IDL.Vec(IDL.Text),
+  'category' : IDL.Text,
+});
+export const Stats = IDL.Record({
+  'completedRequests' : IDL.Nat,
+  'rejectedRequests' : IDL.Nat,
+  'cancelledAppointments' : IDL.Nat,
+  'pendingRequests' : IDL.Nat,
+  'completedAppointments' : IDL.Nat,
+  'inProgressRequests' : IDL.Nat,
+  'scheduledAppointments' : IDL.Nat,
 });
 
 export const idlService = IDL.Service({
   '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
+  'addNotice' : IDL.Func([IDL.Text, IDL.Text], [], []),
+  'addService' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Text, IDL.Nat, IDL.Vec(IDL.Text)],
+      [],
+      [],
+    ),
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
-  'createCustomer' : IDL.Func(
-      [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
-      [Customer],
+  'bookAppointment' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Nat, IDL.Text, IDL.Text],
+      [],
       [],
     ),
-  'createInvoice' : IDL.Func(
-      [IDL.Text, IDL.Nat, IDL.Float64, IDL.Text],
-      [Invoice],
-      [],
-    ),
-  'createProduct' : IDL.Func(
-      [IDL.Text, IDL.Text, IDL.Float64, IDL.Text],
-      [Product],
-      [],
-    ),
-  'createTask' : IDL.Func([IDL.Text, IDL.Text, IDL.Text, IDL.Text], [Task], []),
-  'deleteCustomer' : IDL.Func([IDL.Nat], [], []),
-  'deleteInvoice' : IDL.Func([IDL.Nat], [], []),
-  'deleteProduct' : IDL.Func([IDL.Nat], [], []),
-  'deleteTask' : IDL.Func([IDL.Nat], [], []),
+  'getAllAppointments' : IDL.Func([], [IDL.Vec(Appointment)], ['query']),
+  'getAllNotices' : IDL.Func([], [IDL.Vec(Notice)], ['query']),
+  'getAllServiceRequests' : IDL.Func([], [IDL.Vec(ServiceRequest)], ['query']),
   'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
   'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
-  'getCustomer' : IDL.Func([IDL.Nat], [Customer], ['query']),
-  'getDashboardStats' : IDL.Func([], [DashboardStats], ['query']),
-  'getInvoice' : IDL.Func([IDL.Nat], [Invoice], ['query']),
-  'getProduct' : IDL.Func([IDL.Nat], [Product], ['query']),
-  'getTask' : IDL.Func([IDL.Nat], [Task], ['query']),
+  'getServices' : IDL.Func([], [IDL.Vec(Service)], ['query']),
+  'getStats' : IDL.Func([], [Stats], ['query']),
   'getUserProfile' : IDL.Func(
       [IDL.Principal],
       [IDL.Opt(UserProfile)],
       ['query'],
     ),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
-  'listCustomers' : IDL.Func([], [IDL.Vec(Customer)], ['query']),
-  'listInvoices' : IDL.Func([], [IDL.Vec(Invoice)], ['query']),
-  'listProducts' : IDL.Func([], [IDL.Vec(Product)], ['query']),
-  'listTasks' : IDL.Func([], [IDL.Vec(Task)], ['query']),
-  'markInvoicePaid' : IDL.Func([IDL.Nat], [], []),
   'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
-  'updateCustomer' : IDL.Func(
-      [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+  'submitServiceRequest' : IDL.Func(
+      [IDL.Text, IDL.Text, IDL.Nat, IDL.Text],
       [],
       [],
     ),
-  'updateInvoice' : IDL.Func(
-      [IDL.Nat, IDL.Text, IDL.Nat, IDL.Float64, IDL.Text],
+  'toggleNotice' : IDL.Func([IDL.Nat, IDL.Bool], [], []),
+  'updateAppointmentStatus' : IDL.Func([IDL.Nat, IDL.Text], [], []),
+  'updateService' : IDL.Func(
+      [
+        IDL.Nat,
+        IDL.Text,
+        IDL.Text,
+        IDL.Text,
+        IDL.Nat,
+        IDL.Vec(IDL.Text),
+        IDL.Bool,
+      ],
       [],
       [],
     ),
-  'updateProduct' : IDL.Func(
-      [IDL.Nat, IDL.Text, IDL.Text, IDL.Float64, IDL.Text],
+  'updateServiceRequestStatus' : IDL.Func(
+      [IDL.Nat, IDL.Text, IDL.Text],
       [],
       [],
     ),
-  'updateTask' : IDL.Func(
-      [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
-      [],
-      [],
-    ),
-  'updateTaskStatus' : IDL.Func([IDL.Nat, IDL.Text], [], []),
 });
 
 export const idlInitArgs = [];
@@ -128,115 +125,112 @@ export const idlFactory = ({ IDL }) => {
     'user' : IDL.Null,
     'guest' : IDL.Null,
   });
-  const Customer = IDL.Record({
-    'id' : IDL.Nat,
-    'name' : IDL.Text,
-    'createdAt' : IDL.Int,
-    'email' : IDL.Text,
-    'company' : IDL.Text,
-    'phone' : IDL.Text,
-  });
-  const Invoice = IDL.Record({
+  const Appointment = IDL.Record({
     'id' : IDL.Nat,
     'status' : IDL.Text,
-    'title' : IDL.Text,
+    'serviceName' : IDL.Text,
+    'date' : IDL.Text,
     'createdAt' : IDL.Int,
-    'dueDate' : IDL.Text,
-    'customerId' : IDL.Nat,
-    'amount' : IDL.Float64,
+    'citizenName' : IDL.Text,
+    'contactNumber' : IDL.Text,
+    'serviceId' : IDL.Nat,
+    'timeSlot' : IDL.Text,
   });
-  const Product = IDL.Record({
+  const Notice = IDL.Record({
     'id' : IDL.Nat,
-    'name' : IDL.Text,
-    'createdAt' : IDL.Int,
-    'description' : IDL.Text,
-    'category' : IDL.Text,
-    'price' : IDL.Float64,
+    'title' : IDL.Text,
+    'postedAt' : IDL.Int,
+    'content' : IDL.Text,
+    'isActive' : IDL.Bool,
   });
-  const Task = IDL.Record({
+  const ServiceRequest = IDL.Record({
     'id' : IDL.Nat,
     'status' : IDL.Text,
-    'title' : IDL.Text,
+    'serviceName' : IDL.Text,
     'createdAt' : IDL.Int,
-    'dueDate' : IDL.Text,
     'description' : IDL.Text,
-    'priority' : IDL.Text,
+    'citizenName' : IDL.Text,
+    'contactNumber' : IDL.Text,
+    'serviceId' : IDL.Nat,
+    'remarks' : IDL.Text,
   });
   const UserProfile = IDL.Record({ 'name' : IDL.Text });
-  const DashboardStats = IDL.Record({
-    'openTasks' : IDL.Nat,
-    'pendingInvoices' : IDL.Nat,
-    'totalRevenue' : IDL.Float64,
-    'totalCustomers' : IDL.Nat,
+  const Service = IDL.Record({
+    'id' : IDL.Nat,
+    'fee' : IDL.Nat,
+    'name' : IDL.Text,
+    'description' : IDL.Text,
+    'isActive' : IDL.Bool,
+    'documentsRequired' : IDL.Vec(IDL.Text),
+    'category' : IDL.Text,
+  });
+  const Stats = IDL.Record({
+    'completedRequests' : IDL.Nat,
+    'rejectedRequests' : IDL.Nat,
+    'cancelledAppointments' : IDL.Nat,
+    'pendingRequests' : IDL.Nat,
+    'completedAppointments' : IDL.Nat,
+    'inProgressRequests' : IDL.Nat,
+    'scheduledAppointments' : IDL.Nat,
   });
   
   return IDL.Service({
     '_initializeAccessControlWithSecret' : IDL.Func([IDL.Text], [], []),
+    'addNotice' : IDL.Func([IDL.Text, IDL.Text], [], []),
+    'addService' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Text, IDL.Nat, IDL.Vec(IDL.Text)],
+        [],
+        [],
+      ),
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
-    'createCustomer' : IDL.Func(
-        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
-        [Customer],
+    'bookAppointment' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Nat, IDL.Text, IDL.Text],
+        [],
         [],
       ),
-    'createInvoice' : IDL.Func(
-        [IDL.Text, IDL.Nat, IDL.Float64, IDL.Text],
-        [Invoice],
+    'getAllAppointments' : IDL.Func([], [IDL.Vec(Appointment)], ['query']),
+    'getAllNotices' : IDL.Func([], [IDL.Vec(Notice)], ['query']),
+    'getAllServiceRequests' : IDL.Func(
         [],
+        [IDL.Vec(ServiceRequest)],
+        ['query'],
       ),
-    'createProduct' : IDL.Func(
-        [IDL.Text, IDL.Text, IDL.Float64, IDL.Text],
-        [Product],
-        [],
-      ),
-    'createTask' : IDL.Func(
-        [IDL.Text, IDL.Text, IDL.Text, IDL.Text],
-        [Task],
-        [],
-      ),
-    'deleteCustomer' : IDL.Func([IDL.Nat], [], []),
-    'deleteInvoice' : IDL.Func([IDL.Nat], [], []),
-    'deleteProduct' : IDL.Func([IDL.Nat], [], []),
-    'deleteTask' : IDL.Func([IDL.Nat], [], []),
     'getCallerUserProfile' : IDL.Func([], [IDL.Opt(UserProfile)], ['query']),
     'getCallerUserRole' : IDL.Func([], [UserRole], ['query']),
-    'getCustomer' : IDL.Func([IDL.Nat], [Customer], ['query']),
-    'getDashboardStats' : IDL.Func([], [DashboardStats], ['query']),
-    'getInvoice' : IDL.Func([IDL.Nat], [Invoice], ['query']),
-    'getProduct' : IDL.Func([IDL.Nat], [Product], ['query']),
-    'getTask' : IDL.Func([IDL.Nat], [Task], ['query']),
+    'getServices' : IDL.Func([], [IDL.Vec(Service)], ['query']),
+    'getStats' : IDL.Func([], [Stats], ['query']),
     'getUserProfile' : IDL.Func(
         [IDL.Principal],
         [IDL.Opt(UserProfile)],
         ['query'],
       ),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
-    'listCustomers' : IDL.Func([], [IDL.Vec(Customer)], ['query']),
-    'listInvoices' : IDL.Func([], [IDL.Vec(Invoice)], ['query']),
-    'listProducts' : IDL.Func([], [IDL.Vec(Product)], ['query']),
-    'listTasks' : IDL.Func([], [IDL.Vec(Task)], ['query']),
-    'markInvoicePaid' : IDL.Func([IDL.Nat], [], []),
     'saveCallerUserProfile' : IDL.Func([UserProfile], [], []),
-    'updateCustomer' : IDL.Func(
-        [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
+    'submitServiceRequest' : IDL.Func(
+        [IDL.Text, IDL.Text, IDL.Nat, IDL.Text],
         [],
         [],
       ),
-    'updateInvoice' : IDL.Func(
-        [IDL.Nat, IDL.Text, IDL.Nat, IDL.Float64, IDL.Text],
+    'toggleNotice' : IDL.Func([IDL.Nat, IDL.Bool], [], []),
+    'updateAppointmentStatus' : IDL.Func([IDL.Nat, IDL.Text], [], []),
+    'updateService' : IDL.Func(
+        [
+          IDL.Nat,
+          IDL.Text,
+          IDL.Text,
+          IDL.Text,
+          IDL.Nat,
+          IDL.Vec(IDL.Text),
+          IDL.Bool,
+        ],
         [],
         [],
       ),
-    'updateProduct' : IDL.Func(
-        [IDL.Nat, IDL.Text, IDL.Text, IDL.Float64, IDL.Text],
+    'updateServiceRequestStatus' : IDL.Func(
+        [IDL.Nat, IDL.Text, IDL.Text],
         [],
         [],
       ),
-    'updateTask' : IDL.Func(
-        [IDL.Nat, IDL.Text, IDL.Text, IDL.Text, IDL.Text],
-        [],
-        [],
-      ),
-    'updateTaskStatus' : IDL.Func([IDL.Nat, IDL.Text], [], []),
   });
 };
 

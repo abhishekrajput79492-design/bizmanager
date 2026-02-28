@@ -89,45 +89,52 @@ export class ExternalBlob {
         return this;
     }
 }
-export interface Product {
+export interface ServiceRequest {
     id: bigint;
-    name: string;
+    status: string;
+    serviceName: string;
     createdAt: bigint;
     description: string;
+    citizenName: string;
+    contactNumber: string;
+    serviceId: bigint;
+    remarks: string;
+}
+export interface Stats {
+    completedRequests: bigint;
+    rejectedRequests: bigint;
+    cancelledAppointments: bigint;
+    pendingRequests: bigint;
+    completedAppointments: bigint;
+    inProgressRequests: bigint;
+    scheduledAppointments: bigint;
+}
+export interface Service {
+    id: bigint;
+    fee: bigint;
+    name: string;
+    description: string;
+    isActive: boolean;
+    documentsRequired: Array<string>;
     category: string;
-    price: number;
 }
-export interface Task {
+export interface Notice {
+    id: bigint;
+    title: string;
+    postedAt: bigint;
+    content: string;
+    isActive: boolean;
+}
+export interface Appointment {
     id: bigint;
     status: string;
-    title: string;
+    serviceName: string;
+    date: string;
     createdAt: bigint;
-    dueDate: string;
-    description: string;
-    priority: string;
-}
-export interface Invoice {
-    id: bigint;
-    status: string;
-    title: string;
-    createdAt: bigint;
-    dueDate: string;
-    customerId: bigint;
-    amount: number;
-}
-export interface Customer {
-    id: bigint;
-    name: string;
-    createdAt: bigint;
-    email: string;
-    company: string;
-    phone: string;
-}
-export interface DashboardStats {
-    openTasks: bigint;
-    pendingInvoices: bigint;
-    totalRevenue: number;
-    totalCustomers: bigint;
+    citizenName: string;
+    contactNumber: string;
+    serviceId: bigint;
+    timeSlot: string;
 }
 export interface UserProfile {
     name: string;
@@ -139,35 +146,25 @@ export enum UserRole {
 }
 export interface backendInterface {
     _initializeAccessControlWithSecret(userSecret: string): Promise<void>;
+    addNotice(title: string, content: string): Promise<void>;
+    addService(name: string, description: string, category: string, fee: bigint, documents: Array<string>): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
-    createCustomer(name: string, email: string, phone: string, company: string): Promise<Customer>;
-    createInvoice(title: string, customerId: bigint, amount: number, dueDate: string): Promise<Invoice>;
-    createProduct(name: string, description: string, price: number, category: string): Promise<Product>;
-    createTask(title: string, description: string, priority: string, dueDate: string): Promise<Task>;
-    deleteCustomer(id: bigint): Promise<void>;
-    deleteInvoice(id: bigint): Promise<void>;
-    deleteProduct(id: bigint): Promise<void>;
-    deleteTask(id: bigint): Promise<void>;
+    bookAppointment(citizenName: string, contactNumber: string, serviceId: bigint, date: string, timeSlot: string): Promise<void>;
+    getAllAppointments(): Promise<Array<Appointment>>;
+    getAllNotices(): Promise<Array<Notice>>;
+    getAllServiceRequests(): Promise<Array<ServiceRequest>>;
     getCallerUserProfile(): Promise<UserProfile | null>;
     getCallerUserRole(): Promise<UserRole>;
-    getCustomer(id: bigint): Promise<Customer>;
-    getDashboardStats(): Promise<DashboardStats>;
-    getInvoice(id: bigint): Promise<Invoice>;
-    getProduct(id: bigint): Promise<Product>;
-    getTask(id: bigint): Promise<Task>;
+    getServices(): Promise<Array<Service>>;
+    getStats(): Promise<Stats>;
     getUserProfile(user: Principal): Promise<UserProfile | null>;
     isCallerAdmin(): Promise<boolean>;
-    listCustomers(): Promise<Array<Customer>>;
-    listInvoices(): Promise<Array<Invoice>>;
-    listProducts(): Promise<Array<Product>>;
-    listTasks(): Promise<Array<Task>>;
-    markInvoicePaid(id: bigint): Promise<void>;
     saveCallerUserProfile(profile: UserProfile): Promise<void>;
-    updateCustomer(id: bigint, name: string, email: string, phone: string, company: string): Promise<void>;
-    updateInvoice(id: bigint, title: string, customerId: bigint, amount: number, dueDate: string): Promise<void>;
-    updateProduct(id: bigint, name: string, description: string, price: number, category: string): Promise<void>;
-    updateTask(id: bigint, title: string, description: string, priority: string, dueDate: string): Promise<void>;
-    updateTaskStatus(id: bigint, status: string): Promise<void>;
+    submitServiceRequest(citizenName: string, contactNumber: string, serviceId: bigint, description: string): Promise<void>;
+    toggleNotice(id: bigint, isActive: boolean): Promise<void>;
+    updateAppointmentStatus(id: bigint, status: string): Promise<void>;
+    updateService(id: bigint, name: string, description: string, category: string, fee: bigint, documents: Array<string>, isActive: boolean): Promise<void>;
+    updateServiceRequestStatus(id: bigint, status: string, remarks: string): Promise<void>;
 }
 import type { UserProfile as _UserProfile, UserRole as _UserRole } from "./declarations/backend.did.d.ts";
 export class Backend implements backendInterface {
@@ -186,6 +183,34 @@ export class Backend implements backendInterface {
             return result;
         }
     }
+    async addNotice(arg0: string, arg1: string): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addNotice(arg0, arg1);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addNotice(arg0, arg1);
+            return result;
+        }
+    }
+    async addService(arg0: string, arg1: string, arg2: string, arg3: bigint, arg4: Array<string>): Promise<void> {
+        if (this.processError) {
+            try {
+                const result = await this.actor.addService(arg0, arg1, arg2, arg3, arg4);
+                return result;
+            } catch (e) {
+                this.processError(e);
+                throw new Error("unreachable");
+            }
+        } else {
+            const result = await this.actor.addService(arg0, arg1, arg2, arg3, arg4);
+            return result;
+        }
+    }
     async assignCallerUserRole(arg0: Principal, arg1: UserRole): Promise<void> {
         if (this.processError) {
             try {
@@ -200,115 +225,59 @@ export class Backend implements backendInterface {
             return result;
         }
     }
-    async createCustomer(arg0: string, arg1: string, arg2: string, arg3: string): Promise<Customer> {
+    async bookAppointment(arg0: string, arg1: string, arg2: bigint, arg3: string, arg4: string): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.createCustomer(arg0, arg1, arg2, arg3);
+                const result = await this.actor.bookAppointment(arg0, arg1, arg2, arg3, arg4);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.createCustomer(arg0, arg1, arg2, arg3);
+            const result = await this.actor.bookAppointment(arg0, arg1, arg2, arg3, arg4);
             return result;
         }
     }
-    async createInvoice(arg0: string, arg1: bigint, arg2: number, arg3: string): Promise<Invoice> {
+    async getAllAppointments(): Promise<Array<Appointment>> {
         if (this.processError) {
             try {
-                const result = await this.actor.createInvoice(arg0, arg1, arg2, arg3);
+                const result = await this.actor.getAllAppointments();
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.createInvoice(arg0, arg1, arg2, arg3);
+            const result = await this.actor.getAllAppointments();
             return result;
         }
     }
-    async createProduct(arg0: string, arg1: string, arg2: number, arg3: string): Promise<Product> {
+    async getAllNotices(): Promise<Array<Notice>> {
         if (this.processError) {
             try {
-                const result = await this.actor.createProduct(arg0, arg1, arg2, arg3);
+                const result = await this.actor.getAllNotices();
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.createProduct(arg0, arg1, arg2, arg3);
+            const result = await this.actor.getAllNotices();
             return result;
         }
     }
-    async createTask(arg0: string, arg1: string, arg2: string, arg3: string): Promise<Task> {
+    async getAllServiceRequests(): Promise<Array<ServiceRequest>> {
         if (this.processError) {
             try {
-                const result = await this.actor.createTask(arg0, arg1, arg2, arg3);
+                const result = await this.actor.getAllServiceRequests();
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.createTask(arg0, arg1, arg2, arg3);
-            return result;
-        }
-    }
-    async deleteCustomer(arg0: bigint): Promise<void> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.deleteCustomer(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.deleteCustomer(arg0);
-            return result;
-        }
-    }
-    async deleteInvoice(arg0: bigint): Promise<void> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.deleteInvoice(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.deleteInvoice(arg0);
-            return result;
-        }
-    }
-    async deleteProduct(arg0: bigint): Promise<void> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.deleteProduct(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.deleteProduct(arg0);
-            return result;
-        }
-    }
-    async deleteTask(arg0: bigint): Promise<void> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.deleteTask(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.deleteTask(arg0);
+            const result = await this.actor.getAllServiceRequests();
             return result;
         }
     }
@@ -340,73 +309,31 @@ export class Backend implements backendInterface {
             return from_candid_UserRole_n4(this._uploadFile, this._downloadFile, result);
         }
     }
-    async getCustomer(arg0: bigint): Promise<Customer> {
+    async getServices(): Promise<Array<Service>> {
         if (this.processError) {
             try {
-                const result = await this.actor.getCustomer(arg0);
+                const result = await this.actor.getServices();
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.getCustomer(arg0);
+            const result = await this.actor.getServices();
             return result;
         }
     }
-    async getDashboardStats(): Promise<DashboardStats> {
+    async getStats(): Promise<Stats> {
         if (this.processError) {
             try {
-                const result = await this.actor.getDashboardStats();
+                const result = await this.actor.getStats();
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.getDashboardStats();
-            return result;
-        }
-    }
-    async getInvoice(arg0: bigint): Promise<Invoice> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.getInvoice(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.getInvoice(arg0);
-            return result;
-        }
-    }
-    async getProduct(arg0: bigint): Promise<Product> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.getProduct(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.getProduct(arg0);
-            return result;
-        }
-    }
-    async getTask(arg0: bigint): Promise<Task> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.getTask(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.getTask(arg0);
+            const result = await this.actor.getStats();
             return result;
         }
     }
@@ -438,76 +365,6 @@ export class Backend implements backendInterface {
             return result;
         }
     }
-    async listCustomers(): Promise<Array<Customer>> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.listCustomers();
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.listCustomers();
-            return result;
-        }
-    }
-    async listInvoices(): Promise<Array<Invoice>> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.listInvoices();
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.listInvoices();
-            return result;
-        }
-    }
-    async listProducts(): Promise<Array<Product>> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.listProducts();
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.listProducts();
-            return result;
-        }
-    }
-    async listTasks(): Promise<Array<Task>> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.listTasks();
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.listTasks();
-            return result;
-        }
-    }
-    async markInvoicePaid(arg0: bigint): Promise<void> {
-        if (this.processError) {
-            try {
-                const result = await this.actor.markInvoicePaid(arg0);
-                return result;
-            } catch (e) {
-                this.processError(e);
-                throw new Error("unreachable");
-            }
-        } else {
-            const result = await this.actor.markInvoicePaid(arg0);
-            return result;
-        }
-    }
     async saveCallerUserProfile(arg0: UserProfile): Promise<void> {
         if (this.processError) {
             try {
@@ -522,73 +379,73 @@ export class Backend implements backendInterface {
             return result;
         }
     }
-    async updateCustomer(arg0: bigint, arg1: string, arg2: string, arg3: string, arg4: string): Promise<void> {
+    async submitServiceRequest(arg0: string, arg1: string, arg2: bigint, arg3: string): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.updateCustomer(arg0, arg1, arg2, arg3, arg4);
+                const result = await this.actor.submitServiceRequest(arg0, arg1, arg2, arg3);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.updateCustomer(arg0, arg1, arg2, arg3, arg4);
+            const result = await this.actor.submitServiceRequest(arg0, arg1, arg2, arg3);
             return result;
         }
     }
-    async updateInvoice(arg0: bigint, arg1: string, arg2: bigint, arg3: number, arg4: string): Promise<void> {
+    async toggleNotice(arg0: bigint, arg1: boolean): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.updateInvoice(arg0, arg1, arg2, arg3, arg4);
+                const result = await this.actor.toggleNotice(arg0, arg1);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.updateInvoice(arg0, arg1, arg2, arg3, arg4);
+            const result = await this.actor.toggleNotice(arg0, arg1);
             return result;
         }
     }
-    async updateProduct(arg0: bigint, arg1: string, arg2: string, arg3: number, arg4: string): Promise<void> {
+    async updateAppointmentStatus(arg0: bigint, arg1: string): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.updateProduct(arg0, arg1, arg2, arg3, arg4);
+                const result = await this.actor.updateAppointmentStatus(arg0, arg1);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.updateProduct(arg0, arg1, arg2, arg3, arg4);
+            const result = await this.actor.updateAppointmentStatus(arg0, arg1);
             return result;
         }
     }
-    async updateTask(arg0: bigint, arg1: string, arg2: string, arg3: string, arg4: string): Promise<void> {
+    async updateService(arg0: bigint, arg1: string, arg2: string, arg3: string, arg4: bigint, arg5: Array<string>, arg6: boolean): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.updateTask(arg0, arg1, arg2, arg3, arg4);
+                const result = await this.actor.updateService(arg0, arg1, arg2, arg3, arg4, arg5, arg6);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.updateTask(arg0, arg1, arg2, arg3, arg4);
+            const result = await this.actor.updateService(arg0, arg1, arg2, arg3, arg4, arg5, arg6);
             return result;
         }
     }
-    async updateTaskStatus(arg0: bigint, arg1: string): Promise<void> {
+    async updateServiceRequestStatus(arg0: bigint, arg1: string, arg2: string): Promise<void> {
         if (this.processError) {
             try {
-                const result = await this.actor.updateTaskStatus(arg0, arg1);
+                const result = await this.actor.updateServiceRequestStatus(arg0, arg1, arg2);
                 return result;
             } catch (e) {
                 this.processError(e);
                 throw new Error("unreachable");
             }
         } else {
-            const result = await this.actor.updateTaskStatus(arg0, arg1);
+            const result = await this.actor.updateServiceRequestStatus(arg0, arg1, arg2);
             return result;
         }
     }
